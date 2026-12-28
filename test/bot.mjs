@@ -1,0 +1,25 @@
+// 자동으로 모는 봇. node 시험과 브라우저 확인에서 같이 쓴다
+import { LIM, LEAN, touch, pose } from '../js/sim.js';
+import { newFrame, GUIDED } from '../js/path.js';
+import * as THREE from '../vendor/three.module.min.js';
+export function makeBot(C) {
+const F = newFrame();
+// 굽은 길에서 버틸 수 있는 빠르기를 뒤에서부터 계산
+const lim = C.paths.map((P) => { const out = []; for (let i = 0; i <= P.n; i++) { P.frame(i, F); const g = C.zoneAt(P === C.main ? i : C.fork.a).g; let v = 90; while (v > 6) { const w = v * v, lat = F.k.dot(F.r) * w + g * F.r.y, up = Math.max(F.k.dot(F.u) * w + g * F.u.y, g * .3), e = Math.max(0, Math.abs(lat) - LEAN * g * .75); if (e / up < LIM * .93) break; v -= .5; } out.push(v); } for (const j of P.J) if (j.lip) for (let i = j.s - 4; i < j.s + 4; i++) out[i] = Math.min(out[i], j.lip * .93); return out; });
+function bot(sim) {
+  const c = sim.cart, L = lim[c.path], P = C.paths[c.path], g = C.zoneAt(c.prog).g, ice = C.zoneAt(c.prog).ice ? .4 : 1; let slow = false;
+  for (let d = 0; d < 110; d += 2) { const j = Math.floor(c.s + d); if (j > P.n) break; if (c.v * c.v > L[j] ** 2 + 2 * d * (13 * ice)) { slow = true; break; } }
+  P.frame(c.s + c.v * .12, F); const lat = F.k.dot(F.r) * c.v ** 2 + g * F.r.y; let lean = Math.abs(lat) > g * .45 ? Math.sign(lat) : 0; const k = sim.trolls.find((x) => x.state === 'ride'); if (k && Math.abs(lat) < g * .6) lean = Math.floor(sim.t * 5) % 2 ? 1 : -1;
+  if (sim.alt && c.path === 0 && c.s > C.fork.a - 12 && c.s < C.fork.a + 1) lean = -1;
+  const plans = slow ? [[0, 1]] : [[1, 0], [0, 0], [0, 1]]; let pick = plans.at(-1);
+  for (const p of plans) if (safe(sim, c, p)) { pick = p; break; } for (const o of C.obs) if (o.k && Math.abs(o.s - c.s) < 420) pose(o, sim.t); return { gas: pick[0], brake: pick[1], lean, jump: 0 };
+}
+const sp = [new THREE.Vector3(), new THREE.Vector3()], fr = newFrame();
+function safe(sim, c, [gas, brake]) { // 이대로 3초 동안 가면 부딪히나
+  let s = c.s, v = c.v; const P = C.paths[c.path], ob = C.obs.filter((o) => o.path === c.path && o.type !== 'boulder' && (o.type === 'blink' ? o.b : o.s) > s - 4 && (o.type === 'blink' ? o.a : o.s) < s + 130), h = .04;
+  for (let t = 0; t < 3.2; t += h) { P.frame(s, fr); const b = brake || (t > .5 && !gas); let a = -C.zoneAt(c.path ? C.fork.a : s).g * fr.t.y - .5; if (gas && t < 2.4) a += 11 * (1 - Math.min(1, v / 36) ** 2); if (brake) a -= 15; v = Math.max(0, v + a * h); s += v * h; if (s > P.n) return true; P.frame(s, fr);
+    for (const o of ob) { pose(o, sim.t + t); if (o.type === 'blink') { if (s > o.a - 1 && s < o.b + 1 && (!o.on)) return false; continue; } if (!o.box) continue; for (const k of [.9, -.9, 2]) { sp[0].copy(fr.p).addScaledVector(fr.u, 1).addScaledVector(fr.t, k); for (const x of o.box) if (touch(x, sp[0], 1.25)) return false; } }
+    if (!gas && !brake && v < .5) return true; if (brake && v < .1) return t > 0; }
+  return true;
+}
+return bot; }

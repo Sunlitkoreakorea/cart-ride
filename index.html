@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>카트 라이드</title><meta name="description" content="카트를 타고 끝까지 가는 3D 게임. 로블록스 카트 라이드 장르를 웹으로"><meta name="theme-color" content="#2388ea">
+<meta property="og:title" content="카트 라이드"><meta property="og:description" content="카트를 타고 끝까지 가는 3D 게임"><meta property="og:image" content="https://sunlitkoreakorea.github.io/cart-ride/cover.jpg">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M4 9h24l-3 13H7z' fill='%23b9793f'/><circle cx='10' cy='25' r='4' fill='%233a3f49'/><circle cx='22' cy='25' r='4' fill='%233a3f49'/></svg>">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&display=swap"><link rel="stylesheet" href="style.css?v=1">
+<script type="importmap">{"imports":{"./js/audio.js":"./js/audio.js?v=1","./js/city.js":"./js/city.js?v=1","./js/course.js":"./js/course.js?v=1","./js/env.js":"./js/env.js?v=1","./js/fx.js":"./js/fx.js?v=1","./js/land.js":"./js/land.js?v=1","./js/models.js":"./js/models.js?v=1","./js/path.js":"./js/path.js?v=1","./js/post.js":"./js/post.js?v=1","./js/sim.js":"./js/sim.js?v=1","./js/steam.js":"./js/steam.js?v=1","./js/world.js":"./js/world.js?v=1","./sfx/sfx.js":"./sfx/sfx.js?v=1"}}</script></head>
+<body><canvas id="c"></canvas><div id="flash"></div>
+<section id="home" class="scr" hidden><h1>카트 라이드</h1><nav><button id="go" class="big">출발</button><button id="cont" class="big sub" hidden></button><button data-p="zones">구간</button><button data-p="carts">카트</button><button data-p="set">설정</button></nav></section>
+<section id="zones" class="pane" hidden><h2>구간</h2><div id="zlist"></div><button class="x">닫기</button></section>
+<section id="carts" class="pick" hidden><button id="cl" aria-label="이전 카트">◀</button><div><b id="cn"></b><span id="ck"></span></div><button id="cr" aria-label="다음 카트">▶</button><button class="x">닫기</button></section>
+<section id="set" class="pane" hidden><h2>설정</h2><label>소리<input id="vol" type="range" min="0" max="100"></label><div class="row"><span>화질</span><div class="seg" id="qual"><button data-q="high">높음</button><button data-q="mid">보통</button><button data-q="low">낮음</button></div></div><div class="row"><span>화면 흔들림</span><button id="shk" class="sw" role="switch" aria-label="화면 흔들림"><i></i></button></div><a href="https://github.com/Sunlitkoreakorea/cart-ride#소리" target="_blank" rel="noopener">소리 출처</a><button class="x">닫기</button></section>
+<section id="hud" hidden><div id="bar"><i id="fill"></i></div><div id="tl"><b id="time" class="num">0:00.0</b></div><div id="tr"><button id="hop">내리기</button><button id="re" aria-label="다시 태어나기">↻</button><button id="ps" aria-label="멈춤">Ⅱ</button></div>
+  <div id="spd"><b class="num">0</b><span>km/h</span></div><div id="dial"><button data-k="down" aria-label="느리게">▼</button><button data-k="go" aria-label="출발과 정지"><b id="set0" class="num">0</b></button><button data-k="up" aria-label="빠르게">▲</button></div><div id="zone" hidden><small></small><b></b></div><div id="troll" hidden><kbd>A</kbd><kbd>D</kbd></div>
+  <div id="keys"><div><kbd>W</kbd><kbd>S</kbd>속도</div><div><kbd>Space</kbd>출발, 정지</div><div><kbd>A</kbd><kbd>D</kbd>기울이기</div><div><kbd>E</kbd>내리기</div></div>
+  <div id="pad"><button data-k="left" aria-label="왼쪽">◀</button><button data-k="right" aria-label="오른쪽">▶</button></div></section>
+<section id="pause" class="scr mid" hidden><nav><button id="res" class="big">계속</button><button data-p="zones">구간</button><button data-p="set">설정</button><button class="quit">처음으로</button></nav></section>
+<section id="win" class="scr mid" hidden><h2 id="wt" class="num"></h2><p id="wd"></p><nav><button id="again" class="big">다시 타기</button><button id="walk">둘러보기</button><button class="quit">처음으로</button></nav></section>
+<p id="load">선로 까는 중</p>
+<script type="module" src="./js/main.js?v=1"></script></body></html>
