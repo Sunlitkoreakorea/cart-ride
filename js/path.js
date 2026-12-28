@@ -52,7 +52,7 @@ export class Turtle {
     return this;
   }
   go(L, kind) { return this.seg(L, () => ({}), kind); }
-  rough(L, v = 16.5) { this.bumpy.push({ a: this.s, b: this.s + Math.round(L), v }); return this.go(L); } // 어긋난 널빤지 길. v 를 넘기면 튄다
+  rough(L, v = 15) { this.bumpy.push({ a: this.s, b: this.s + Math.round(L), v }); return this.go(L); } // 어긋난 널빤지 길. v 를 넘기면 튄다
   pitchTo(deg, L, kind) { const d = deg * RAD - this.pitch; return this.seg(L, (u) => ({ pitch: d * smooth(u) }), kind); }
   hump(h, L) { // sin 제곱 모양으로 오르내려 높이 h 만큼 바뀌는 기울기를 찾는다
     let a = 0, b = 1.5; const s = Math.sign(h) || 1, rise = (P) => { let y = 0; for (let i = 0; i < 60; i++) y += Math.sin(P * Math.sin(Math.PI * (i + .5) / 60) ** 2) * L / 60; return y; };

@@ -2,7 +2,7 @@
 
 로블록스의 카트 라이드 장르를 브라우저로 옮긴 3D 게임. https://sunlitkoreakorea.github.io/cart-ride/
 
-구간 10개: 초원, 용암 공장, 놀이공원, 끊어진 협곡, 뉴욕, 거인, 설산, 옛 신전, 우주, 결승
+구간 12개, 선로 37 km: 초원, 용암 공장, 놀이공원, 장난감 방, 끊어진 협곡, 뉴욕, 바닷속, 거인, 설산, 옛 신전, 우주, 결승. 저장 지점은 42곳.
 
 ## 조작
 
@@ -17,18 +17,28 @@
 
 선로는 곡선이 아니라 짧은 직선 조각이라, 굽은 곳을 빠르게 지나면 이음매의 턱에 걸려 탈선한다. 굽은 쪽으로 기울이면 조금 더 버틴다.
 
+## 같이 타기
+
+첫 화면의 '같이'에서 방을 만들고 네 글자 코드나 주소를 보내면 여섯 명까지 같이 탄다. 친구 카트를 뒤에서 밀거나 받아서 떨어뜨릴 수 있고, 내려서 친구 카트에 올라타면 그 카트의 속도 단추를 누를 수 있다. 얹힌 사람은 A와 D를 번갈아 눌러 떨어뜨린다. 1~4는 한마디, 앞선 친구 이름 옆의 '따라가기'는 그 친구의 저장 지점에서 다시 시작한다.
+
+달리는 모습은 브라우저끼리 바로(WebRTC) 주고받고, 이어지지 않으면 Firestore로 1.5초마다 전한다. 방 문서는 `cart/{코드}`이고 규칙은 플래너의 `firestore.rules`에 함께 있다.
+
 ## 실행과 시험
 
 `시작.bat` 을 누르거나 `python -m http.server 8907` 로 연다. 빌드 과정은 없다.
 
-- `node test/run.mjs [구간] [씨앗] [main|alt]`: 봇이 끝까지 달려 본다
+- `node test/run.mjs [저장 지점] [씨앗] [main|alt]`: 봇이 끝까지 달려 본다
+- `node test/seg.mjs [처음] [끝] [사람 씨앗, 0은 완벽] [횟수]`: 저장 지점 사이마다 걸린 시간과 죽은 횟수
+- `node test/friends.mjs`: 두 사람이 부딪히고 올라타고 떨어뜨리는지
+- `node test/plan.mjs`: 선로가 서로 겹치지 않는 굽이를 찾아 `js/routes.js`에 적는다
 - `node test/derail.mjs`: 굽은 곳마다 흔들리고 탈선하는 속도를 잰다
 
 | 파일 | 하는 일 |
 |---|---|
-| `js/path.js`, `js/course.js` | 선로 뼈대와 코스 |
+| `js/path.js`, `js/course.js`, `js/routes.js` | 선로 뼈대와 코스 |
 | `js/sim.js` | 카트, 장애물, 사람의 움직임 |
-| `js/world.js`, `js/city.js`, `js/land.js`, `js/steam.js` | 풍경, 뉴욕, 깎인 산, 증기기관차와 무너지는 다리 |
+| `js/net.js`, `js/friends.js`, `js/party.js` | 방과 연결, 친구 카트, 방 화면 |
+| `js/world.js`, `js/props.js`, `js/city.js`, `js/toy.js`, `js/deep.js`, `js/extra.js`, `js/land.js`, `js/steam.js` | 풍경: 소품, 뉴욕, 장난감 방, 바닷속, 신전과 우주와 결승, 깎인 산, 증기기관차 |
 | `js/env.js`, `js/post.js`, `js/fx.js` | 하늘과 물, 그늘과 빛 번짐, 불꽃과 속도 꼬리 |
 | `js/audio.js` | 소리 |
 

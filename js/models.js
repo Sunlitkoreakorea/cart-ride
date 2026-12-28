@@ -1,6 +1,6 @@
 // 블록 모형: 재료, 묶음 그리기, 사람, 카트
 import * as THREE from '../vendor/three.module.min.js';
-const C = (c) => new THREE.Color(c), M = new THREE.Matrix4(), N3 = new THREE.Matrix3(), v = new THREE.Vector3(), E = new THREE.Euler(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), P = new THREE.Vector3();
+const C = (c) => new THREE.Color(c), M = new THREE.Matrix4(), N3 = new THREE.Matrix3(), v = new THREE.Vector3(), E = new THREE.Euler(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), P = new THREE.Vector3(), P2 = new THREE.Vector3();
 export const rnd = (a = 1, b) => (b === undefined ? Math.random() * a : a + Math.random() * (b - a)), pick = (a) => a[Math.floor(Math.random() * a.length)];
 export function seeded(n) { return () => { n |= 0; n = n + 0x6D2B79F5 | 0; let t = Math.imul(n ^ n >>> 15, 1 | n); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
@@ -13,18 +13,22 @@ export function rbox(w, h, d, r = .08, k = 2) {
 }
 const GEO = { box: new THREE.BoxGeometry(1, 1, 1), cyl: new THREE.CylinderGeometry(.5, .5, 1, 12), cyl6: new THREE.CylinderGeometry(.5, .5, 1, 6), cone: new THREE.ConeGeometry(.5, 1, 8), pyr: new THREE.ConeGeometry(.7071, 1, 4, 1).rotateY(Math.PI / 4), ball: new THREE.IcosahedronGeometry(.5, 2), rock: new THREE.IcosahedronGeometry(.5, 0), torus: new THREE.TorusGeometry(.5, .16, 8, 20) };
 
-// 여러 모양을 한 덩어리로 합친다. 색은 꼭짓점에
+// 여러 모양을 한 덩어리로 합친다. 색은 꼭짓점에. 코스가 길어서 작은 자료형에 바로 담는다
+const grow = (a, n) => { const b = new a.constructor(Math.max(a.length * 2, n)); b.set(a); return b; };
 export class Bld {
-  constructor() { this.p = []; this.n = []; this.c = []; this.i = []; this.k = C(0); }
-  geo(g, m, color, shade = 0) { const b = this.p.length / 3, a = g.attributes.position, n = g.attributes.normal; N3.getNormalMatrix(m); this.k.set(color); const { r, g: gg, b: bb } = this.k; let lo = 1e9, hi = -1e9; if (shade) for (let i = 0; i < a.count; i++) { const y = a.getY(i); lo = Math.min(lo, y); hi = Math.max(hi, y); }
-    for (let i = 0; i < a.count; i++) { v.fromBufferAttribute(a, i); const s = shade ? 1 - shade * (1 - (v.y - lo) / (hi - lo)) : 1; v.applyMatrix4(m); this.p.push(v.x, v.y, v.z); v.fromBufferAttribute(n, i).applyMatrix3(N3).normalize(); this.n.push(v.x, v.y, v.z); this.c.push(r * s, gg * s, bb * s); }
-    if (g.index) for (let i = 0; i < g.index.count; i++) this.i.push(b + g.index.getX(i)); else for (let i = 0; i < a.count; i++) this.i.push(b + i); return this; }
+  constructor() { this.nv = 0; this.ni = 0; this.p = new Float32Array(288); this.n = new Int8Array(288); this.c = new Uint16Array(288); this.i = new Uint32Array(144); this.k = C(0); }
+  room(a, b) { a = (a + this.nv) * 3; b += this.ni; if (a > this.p.length) { this.p = grow(this.p, a); this.n = grow(this.n, a); this.c = grow(this.c, a); } if (b > this.i.length) this.i = grow(this.i, b); }
+  vert(x, y, z, a, b, c, r, g, q) { const o = this.nv++ * 3; this.p[o] = x; this.p[o + 1] = y; this.p[o + 2] = z; this.n[o] = a * 127; this.n[o + 1] = b * 127; this.n[o + 2] = c * 127; this.c[o] = Math.min(1, r) * 65535; this.c[o + 1] = Math.min(1, g) * 65535; this.c[o + 2] = Math.min(1, q) * 65535; }
+  geo(g, m, color, shade = 0) { const b = this.nv, a = g.attributes.position, n = g.attributes.normal; N3.getNormalMatrix(m); this.k.set(color); const { r, g: gg, b: bb } = this.k; let lo = 1e9, hi = -1e9; this.room(a.count, g.index ? g.index.count : a.count); if (shade) for (let i = 0; i < a.count; i++) { const y = a.getY(i); lo = Math.min(lo, y); hi = Math.max(hi, y); }
+    for (let i = 0; i < a.count; i++) { v.fromBufferAttribute(a, i); const s = shade ? 1 - shade * (1 - (v.y - lo) / (hi - lo)) : 1; P2.copy(v).applyMatrix4(m); v.fromBufferAttribute(n, i).applyMatrix3(N3).normalize(); this.vert(P2.x, P2.y, P2.z, v.x, v.y, v.z, r * s, gg * s, bb * s); }
+    if (g.index) for (let i = 0; i < g.index.count; i++) this.i[this.ni++] = b + g.index.getX(i); else for (let i = 0; i < a.count; i++) this.i[this.ni++] = b + i; return this; }
   put(kind, x, y, z, w, h, d, color, o = {}) { E.set(o.rx || 0, o.ry || 0, o.rz || 0, 'YXZ'); M.compose(P.set(x, y, z), o.q || Q.setFromEuler(E), S.set(w, h, d)); if (o.base) M.premultiply(o.base); return this.geo(GEO[kind], M, color, o.shade || 0); }
   box(...a) { return this.put('box', ...a); }
   strip(rings, color) { // 단면을 이어 붙인 띠. rings: 점 배열의 배열
-    this.k.set(color); const { r, g, b } = this.k, m = rings[0].length; for (let i = 0; i + 1 < rings.length; i++) for (let j = 0; j < m; j++) { const A = rings[i][j], B = rings[i][(j + 1) % m], D = rings[i + 1][j], E2 = rings[i + 1][(j + 1) % m], o = this.p.length / 3; v.subVectors(B, A).cross(S.subVectors(D, A)).normalize(); for (const q of [A, B, D, E2]) { this.p.push(q.x, q.y, q.z); this.n.push(v.x, v.y, v.z); this.c.push(r, g, b); } this.i.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); } return this; }
-  get empty() { return !this.p.length; }
-  mesh(mat) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3)); g.setIndex(this.i); g.computeBoundingSphere(); const m = new THREE.Mesh(g, mat); this.p = this.n = this.c = this.i = null; return m; }
+    this.k.set(color); const { r, g, b } = this.k, m = rings[0].length; this.room((rings.length - 1) * m * 4, (rings.length - 1) * m * 6); for (let i = 0; i + 1 < rings.length; i++) for (let j = 0; j < m; j++) { const A = rings[i][j], B = rings[i][(j + 1) % m], D = rings[i + 1][j], E2 = rings[i + 1][(j + 1) % m], o = this.nv; v.subVectors(B, A).cross(S.subVectors(D, A)).normalize(); for (const q of [A, B, D, E2]) this.vert(q.x, q.y, q.z, v.x, v.y, v.z, r, g, b); for (const q of [0, 1, 2, 1, 3, 2]) this.i[this.ni++] = o + q; } return this; }
+  get empty() { return !this.nv; }
+  geometry(once) { const g = new THREE.BufferGeometry(), n = this.nv * 3, free = function () { this.array = null; }, put = (k, a, z) => { const t = new THREE.BufferAttribute(a.slice(0, n), 3, z); if (once) t.onUpload(free); g.setAttribute(k, t); }; put('position', this.p); g.computeBoundingSphere(); put('normal', this.n, true); put('color', this.c, true); const i = new THREE.BufferAttribute(this.nv < 65536 ? Uint16Array.from(this.i.subarray(0, this.ni)) : this.i.slice(0, this.ni), 1); if (once) i.onUpload(free); g.setIndex(i); this.p = this.n = this.c = this.i = null; return g; }
+  mesh(mat, once) { return new THREE.Mesh(this.geometry(once), mat); }
 }
 
 // 윗면에 블록 돌기가 보이는 재료
@@ -87,6 +91,10 @@ export function act(a, kind, t, k = 1) { // 자세
   else if (kind === 'press') { set(u.lL, -.2); set(u.lR, .15); set(u.aL, -1.9 - Math.abs(s(p * 16)) * .5, .1); set(u.aR, -1.9 - Math.abs(s(p * 16 + 1.5)) * .5, -.1); u.body.rotation.x = .3; }
   else { set(u.lL, 0); set(u.lR, 0); set(u.aL, s(p * 1.6) * .06, .05); set(u.aR, -s(p * 1.6) * .06, -.05); u.head.rotation.y = s(p * .7) * .4; }
   u.body.position.y += h;
+}
+export function nametag(text, color) { // 머리 위 이름표
+  const t = label(3, .6, (g, w, h) => { g.font = `800 ${h * .62}px Pretendard Variable, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = h * .22; g.strokeStyle = '#14161c'; g.strokeText(text, w / 2, h * .52); g.fillStyle = color; g.fillText(text, w / 2, h * .52); }, 96);
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthWrite: false, fog: false, toneMapped: false })); s.scale.set(3, .6, 1); s.position.y = 2.65; return s;
 }
 export function bubble(text) { // 머리 위 말풍선
   const t = label(3, 1, (g, w, h) => { g.font = `800 ${h * .46}px Pretendard Variable, sans-serif`; const tw = Math.min(w * .94, g.measureText(text).width + h * .5); g.fillStyle = '#fff'; g.beginPath(); g.roundRect((w - tw) / 2, h * .06, tw, h * .68, h * .24); g.fill(); g.beginPath(); g.moveTo(w / 2 - h * .1, h * .7); g.lineTo(w / 2, h * .94); g.lineTo(w / 2 + h * .1, h * .7); g.fill(); g.fillStyle = '#17181c'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h * .42); }, 96);
